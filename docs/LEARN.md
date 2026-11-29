@@ -905,3 +905,46 @@ git add -A && git commit -m "feat: Ask CJ with streaming answers and sources"
 
 ### Commit (web repo)
 No web changes. The chat route already accepts the app's requests.
+
+## Step 14a - Sign in with Apple (first slice)
+
+Signing in is optional. The app works without it, and sign-in only adds sync later.
+
+| File | What it does |
+|---|---|
+| `Core/Auth/Config.swift` | The Supabase address and public anon key. Generated from the web repo's `.env`. The anon key is public by design; row-level security on Supabase protects each person's rows. |
+| `Core/Auth/SupabaseService.swift` | One shared Supabase client, so every network call uses the same session. |
+| `Core/Auth/AppleNonce.swift` | A random one-time code. Apple receives its SHA-256 hash, Supabase receives the original. This stops a stolen Apple token from being replayed. |
+| `Core/Auth/AuthStore.swift` | `@Observable` store for who is signed in. It listens to Supabase's auth-change stream, so the screens update when the session starts, changes or ends. |
+| `Features/Account/SignInScreen.swift` | The sheet with Apple's sign-in button. It creates a fresh nonce per attempt and passes the token to `AuthStore`. |
+| `Features/Settings/SettingsScreen.swift` | The You tab. Shows "Sign in" or the signed-in email with "Sign out". |
+| `App/MyApp.swift` | Creates one `AuthStore` and puts it in the environment next to the content. |
+
+Needed outside Xcode before Apple sign-in works:
+- In Supabase, Authentication > Sign In / Providers > Apple: turn it on and add `space.codejourney.app` as an authorised client ID.
+- In Xcode, Signing & Capabilities: add **Sign in with Apple**.
+
+Commit message: `feat(auth): Sign in with Apple through Supabase, with sign out`
+
+## Step 14b - Sync path and skill progress
+
+When someone is signed in, their path and done skills match the website. Signed out, nothing changes.
+
+| File | What it does |
+|---|---|
+| `Core/Sync/SyncService.swift` | `pushPath` and `pushSkill` send one change to Supabase. `reconcile` runs at sign-in and merges. |
+| `Core/Auth/AuthStore.swift` | Adds `userID`, so a view can re-run the merge when someone signs in or out. |
+| `App/MainTabView.swift` | `.task(id: auth.userID)` runs `reconcile` at launch and on each sign-in change. |
+| `Core/Data/PathChooser.swift` | After choosing a path on the phone, it also sends it up. |
+| `Features/Skill/SkillScreen.swift` | After "Mark skill done", it sends the change up. |
+
+Merge rules:
+- **Path**: the server's path wins if it has one. If the server has none, the phone's path is sent up.
+- **Done skills**: done on either side means done. A skill done on the phone but missing on the server is sent up.
+- **Undone**: removing "done" on the phone deletes the server row.
+
+Not synced yet:
+- **Ticked checklist topics** stay on the phone. The website doesn't store them.
+- **"Learning" status** from the website is not shown on the phone, and the phone doesn't send it. The phone only sends "done".
+
+Commit message: `feat(sync): keep path and done skills in step with the website`

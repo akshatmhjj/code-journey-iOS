@@ -9,5 +9,6 @@ enum PathChooser {
             context.delete(path)
         }
         context.insert(PathSelection(roleSlug: roleSlug))
+        Task { await SyncService.pushPath(roleSlug: roleSlug) }
     }
 }

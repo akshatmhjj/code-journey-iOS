@@ -10,6 +10,15 @@
       "Base",
     ],
   },
+  "packages": [
+    {
+      "kind": "remote",
+      "repository": "https://github.com/supabase/supabase-swift",
+      "version": {
+        "up-to-next-major-version": "2.5.1",
+      },
+    },
+  ],
   "files": [
     {
       "kind": "folder",
@@ -25,7 +34,9 @@
           ],
         },
       ],
-    }, {
+    },
+    { "kind": "group", "name": "Frameworks" },
+    {
       "kind": "group",
       "name": "Products",
       "children": [
@@ -44,7 +55,35 @@
         "frameworks",
         "resources",
       ],
+      "package-product-members": [
+        {
+          "package": "supabase-swift",
+          "product-name": "Auth",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "supabase-swift",
+          "product-name": "Functions",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "supabase-swift",
+          "product-name": "PostgREST",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "supabase-swift",
+          "product-name": "Realtime",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "supabase-swift",
+          "product-name": "Storage",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "supabase-swift",
+          "product-name": "Supabase",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
       "build-settings": {
+        "CODE_SIGN_ENTITLEMENTS": "CodeJourney/CodeJourney.entitlements",
         "CODE_SIGN_STYLE": "Automatic",
         "CURRENT_PROJECT_VERSION": "1",
         "ENABLE_APP_SANDBOX": "YES",

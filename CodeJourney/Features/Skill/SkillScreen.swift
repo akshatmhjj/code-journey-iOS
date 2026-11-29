@@ -244,6 +244,9 @@ struct SkillScreen: View {
     private func toggleDone() {
         let progress = recordForChange()
         progress.completedAt = progress.isDone ? nil : Date()
+        let slug = skill.slug
+        let done = progress.isDone
+        Task { await SyncService.pushSkill(slug: slug, done: done) }
     }
 
     private func label(_ text: String) -> some View {
