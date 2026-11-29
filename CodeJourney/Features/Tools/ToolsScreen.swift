@@ -11,6 +11,9 @@ struct ToolsScreen: View {
                     tool(title: "Compass quiz", subtitle: "Eight questions, three roles that fit you", symbol: "location.north.circle") {
                         CompassScreen()
                     }
+                    tool(title: "Ask CJ", subtitle: "Ask about roles and skills, with sources", symbol: "sparkles.bubble") {
+                        AskScreen()
+                    }
                     tool(title: "Compare roles", subtitle: "Two roles side by side", symbol: "rectangle.split.2x1") {
                         CompareScreen()
                     }
@@ -19,6 +22,21 @@ struct ToolsScreen: View {
                     }
                     tool(title: "Pay by role", subtitle: "India and US figures, with their sources", symbol: "indianrupeesign.circle") {
                         PayScreen()
+                    }
+                    tool(title: "Job post checker", subtitle: "Paste a job post, see the skills it asks for", symbol: "doc.text.magnifyingglass") {
+                        JobPostScreen()
+                    }
+                    tool(title: "Glossary and flashcards", subtitle: "46 terms in plain English", symbol: "character.book.closed") {
+                        GlossaryScreen()
+                    }
+                    tool(title: "Guides and blog", subtitle: "Roadmaps and articles from the site", symbol: "book.closed") {
+                        GuidesScreen()
+                    }
+                    tool(title: "System design", subtitle: "Eight paths, articles and a glossary", symbol: "server.rack") {
+                        SystemDesignScreen()
+                    }
+                    tool(title: "Interview prep", subtitle: "Five topics, 70 questions to practise", symbol: "person.2.wave.2") {
+                        InterviewScreen()
                     }
                 }
 
@@ -52,11 +70,6 @@ struct ToolsScreen: View {
 
     private var upcoming: [(title: String, symbol: String)] {
         [
-            ("Job post checker", "doc.text.magnifyingglass"),
-            ("Interview prep", "person.2.wave.2"),
-            ("System design", "server.rack"),
-            ("Glossary and flashcards", "character.book.closed"),
-            ("Guides and blog", "book.closed")
         ]
     }
 

@@ -655,3 +655,296 @@ git add -A && git commit -m "feat: Compare roles and Switch careers, with the we
 ```bash
 git add scripts/build-ios-content.ts && git commit -m "feat: add switch careers jobs to the iOS content build"
 ```
+
+---
+
+## Step 11 - Job post checker
+
+### The idea
+Paste a job post, and the app finds the Code Journey skills it asks for. It says which ones you have, which to learn (in a sensible order), and which role the post looks like. The text is checked on the phone and never sent anywhere.
+
+### Files
+
+**Web repo: `scripts/build-ios-content.ts`** - the matching data
+- The script calls the website's own `buildGapData` from `src/lib/gap.ts`. The app gets exactly the same skill names, aliases and role links as the site, so both recognise the same skills.
+
+**`CodeJourney/Core/Models/JobGap.swift`** - the matching data types, mirroring the website's shape.
+
+**`CodeJourney/Core/Logic/JobPostAnalyser.swift`** - the matcher (pure Swift)
+- A port of the website's `gap.ts`. Each phrase becomes a regular expression with whole-word rules: "sql" does not match inside "mysql", and "js" does not match inside "node.js".
+- **Longest match wins:** "React Native" counts as React Native, not as React too.
+- **Case:** a leading `=` in an alias makes it case-sensitive, so "React" matches the name, but "react quickly" does not match it.
+- **Roles:** a role is suggested when the post shares at least two skills with its route. The score also gives a bonus when the post names the role.
+- **Learning order:** skills with no prerequisites come first. Then the skills the post mentions most.
+
+**`CodeJourney/Features/JobPost/JobPostScreen.swift`** - the screen
+- `PasteButton` pastes from the clipboard without a permission prompt.
+- The check button is disabled until the post has at least 30 words.
+- The results show the found skills, the roles it looks like, the skills you have, the skills to learn in order, and any technologies Code Journey does not teach yet.
+- Each skill and role opens its own page.
+
+### Checks
+- The Swift matcher gives the same skills, counts, first positions and "not covered" lists as the website on its three example posts.
+- The roles match on those examples too, once the comparison ignores quote marks in my test output.
+
+### A note on the spec
+The spec's job checker "adds missing skills to my path". A path is one role, so the app does not add skills to it. Each skill opens its page instead. Tell me if you want a different action here.
+
+### Test (you)
+1. Open Tools, then Job post checker.
+2. Paste a job post with at least 30 words. Use the Paste button, or type one. "Check this post" should enable.
+3. Tap the button. You should see the number of skills found, the roles it looks like, and the skills to learn.
+4. Tap a skill to learn. Its page should open.
+5. Finish a skill on its page, then come back and check the same post. That skill should move to "You have".
+
+### Commit (iOS repo)
+```bash
+git add -A && git commit -m "feat: job post checker with the website's matching rules"
+```
+
+### Commit (web repo)
+```bash
+git add scripts/build-ios-content.ts && git commit -m "feat: build the job post checker data with the website's own function"
+```
+
+---
+
+## Step 12a - Interview prep
+
+### The idea
+Interview prep has five topics and 70 questions. The method is to read the short version, answer out loud before revealing the model answer, and mark a question ready once you could say it in an interview. The ready marks are saved on the phone, the same way skill progress is.
+
+### Files
+
+**Web repo: `scripts/build-ios-content.ts`** - the topics
+- Reads the five topic files and adds them to `content.json`. Each one is checked for its shape. The script reports the count, and it should show 70 questions.
+
+**`CodeJourney/Core/Models/Interview.swift`** - the topic types
+- `InterviewTopic` holds the brief, the "how to say it" note, the concepts, the questions and the traps.
+- `questionID(at:)` gives each question a stable name such as `"dbms:3"`. That name is what the ready mark is saved under.
+
+**`CodeJourney/Core/Models/InterviewReady.swift`** - the saved mark
+- One record per ready question. Marking a question ready creates the record, and unmarking it deletes the record. A question with no record is not ready.
+
+**`CodeJourney/Features/Interview/InterviewScreen.swift`** - the topic list and topic page
+- The list shows each topic's ready count as a ring.
+- The topic page shows the brief, the "how to say it" note, each concept with its memory hook, the traps, and a button to start practising.
+
+**`CodeJourney/Features/Interview/InterviewPracticeScreen.swift`** - the practice
+- Swipe between questions with a page-style `TabView`. Each page shows the question first, then the model answer after "Reveal answer".
+- "Mark ready" saves the mark and moves on. "Not yet" moves on without saving.
+- Going to the next question hides the answer again, so every question starts with the answer hidden.
+
+### A note on the database
+SwiftData's `#Predicate` does not support `hasPrefix`, so the practice screen reads every ready mark and filters them in code. The table is small, so this costs nothing.
+
+### Not yet
+- The website's visual explainers (the Big-O chart, the TCP handshake and so on) are not in the app yet. Each one can be built later as its own step, with the text version working in the meantime.
+
+### Test (you)
+1. Open Tools, then Interview prep. Each topic should show "0 of N ready".
+2. Open Databases. Read the short version, the concepts and the traps.
+3. Tap **Practise**. Answer the first question out loud, then tap **Reveal answer**.
+4. Tap **Mark ready**. The screen should move on, and the topic count should go up when you go back.
+5. Swipe back to a marked question. It should show as marked.
+6. Close the app and reopen it. The ready marks should still be there.
+
+### Commit (iOS repo)
+```bash
+git add -A && git commit -m "feat: interview prep with topics, concepts and practice questions"
+```
+
+### Commit (web repo)
+```bash
+git add scripts/build-ios-content.ts && git commit -m "feat: add interview prep topics to the iOS content build"
+```
+
+---
+
+## Step 12b - Glossary and flashcards
+
+### Files
+
+**Web repo: `scripts/build-ios-content.ts`** - the 46 terms, sorted alphabetically the same way as the website.
+
+**`CodeJourney/Core/Models/GlossaryTerm.swift`** - one term. `letter` picks the heading it sits under; anything that doesn't start with a letter goes under "#". `GlossaryKnown` is the saved "I know this" mark.
+
+**`CodeJourney/Features/Glossary/GlossaryScreen.swift`** - the glossary
+- Terms are grouped by their first letter. Search needs every word to match the term or its definition, and ignores case and accents.
+- Each term opens its own page. The Practise button in the toolbar opens the flashcards.
+- A nested `LetterGroup` type is used for the sections. A name like `Section` would clash with SwiftUI's own `Section`, which the same file uses.
+
+**`CodeJourney/Features/Glossary/FlashcardsScreen.swift`** - the flashcards
+- Tap the card to flip it between the term and its definition. `withAnimation` makes the change smooth.
+- "I know this" saves the term. "Still learning" moves on without saving.
+- The "Only terms I don't know yet" filter builds a smaller deck from the terms that aren't saved.
+
+### Test (you)
+1. Open Tools, then Glossary and flashcards. The list should show letter headings with terms under them.
+2. Search for `api`. Only matching terms should remain.
+3. Open a term. Its category and full definition should show.
+4. Tap **Practise**. Tap the card to flip it, then tap **I know this**. The next card should appear.
+5. Turn on "Only terms I don't know yet". The known term should be gone from the deck.
+6. Close and reopen the app. The known terms should still be marked.
+
+### Commit (iOS repo)
+```bash
+git add -A && git commit -m "feat: glossary with search and flashcards that save known terms"
+```
+
+### Commit (web repo)
+```bash
+git add scripts/build-ios-content.ts && git commit -m "feat: add glossary terms to the iOS content build"
+```
+
+---
+
+## Step 12c - Guides and blog
+
+### Files
+
+**Web repo: `scripts/build-ios-content.ts`** - the 13 posts, newest first, with their Markdown bodies.
+
+**`CodeJourney/Core/Models/BlogPost.swift`** - one post.
+
+**`CodeJourney/Core/Logic/MarkdownBlocks.swift`** - the Markdown reader (pure Swift)
+- Splits a post into blocks: headings, paragraphs, bullet lists and code. A paragraph runs until a blank line or the start of another block.
+- The post's own Markdown is never shown as raw text. Bold, italic, links and inline code are handled when each block is drawn.
+- Checked on all 13 posts: each one splits into headings, paragraphs and lists, with no empty blocks.
+
+**`CodeJourney/Features/Guides/GuidesScreen.swift`** - the list and the reader
+- The list shows each post's tag, reading time, title and excerpt.
+- The reader draws the blocks in order. A bad Markdown link falls back to plain text, so a post never fails to show.
+
+### Test (you)
+1. Open Tools, then Guides and blog. The newest post should be first.
+2. Open a roadmap post. Headings should be large, lists should have bullets, and links should look like links.
+3. Use the back button to return to the list.
+
+### Commit (iOS repo)
+```bash
+git add -A && git commit -m "feat: guides and blog reader for the website's posts"
+```
+
+### Commit (web repo)
+```bash
+git add scripts/build-ios-content.ts && git commit -m "feat: add blog posts to the iOS content build"
+```
+
+---
+
+## Step 12d - System design
+
+### Files
+
+**Web repo: `scripts/build-ios-content.ts`** - the eight paths (in their order), their 71 articles, and the 36 glossary terms. The script checks each path's shape.
+
+**`CodeJourney/Core/Models/SystemDesign.swift`** - the types. An article keeps its source link, its key points, and the ids of the articles to read first.
+
+**`CodeJourney/Features/SystemDesign/SystemDesignScreen.swift`** - four screens
+- **Paths:** the eight paths in order, each with its level, article count and outcome.
+- **Path page:** who it is for, what it covers, what you can do after it, the articles in reading order, and the self-check questions. Each question opens to show its answer.
+- **Article page:** the summary, the key points, the articles to read first, and a button to the original source.
+- **Glossary:** the design terms, searchable.
+
+**`CodeJourney/Core/Data/ContentStore.swift`** - `systemDesignArticle(id:)` finds an article in any path, so "read first" can show its title.
+
+### Test (you)
+1. Open Tools, then System design. The eight paths should be in order, with the Fundamentals first.
+2. Open a path. Its articles should be in reading order, and each question should open to show its answer.
+3. Open an article. Its points should show, and "Read the original" should open the source in Safari.
+4. Open the glossary and search for a term.
+
+### Commit (iOS repo)
+```bash
+git add -A && git commit -m "feat: system design paths, articles and glossary"
+```
+
+### Commit (web repo)
+```bash
+git add scripts/build-ios-content.ts && git commit -m "feat: add system design paths and glossary to the iOS content build"
+```
+
+---
+
+## Step 13 - Ask CJ (streaming answers)
+
+### The idea
+Ask CJ answers questions from the website's pages. The answer streams in word by word, and each answer lists its sources as links. The app calls the same chat route the website uses, so there is no second backend. The Gemini key stays on the server.
+
+### Files
+
+**`CodeJourney/Core/Network/CJAPI.swift`** - the one place that holds the site address (`https://www.codejourney.space`), and builds the chat request. A signed-in person's token goes in an `Authorization` header. Guests send no token.
+
+**`CodeJourney/Core/Logic/SSEParser.swift`** - reads the server-sent events (`sources`, `delta`, `done`, `error`).
+- **The bug we found:** the line reader used by URLSession drops the blank lines between events. The first version waited for a blank line to end each event, so it never finished one, and the answer stayed empty.
+- **The fix:** an event now ends when the next `event:` line starts, and `flush()` returns the last event when the stream ends.
+- **Tested:** the saved answer from the live site parses into 1 sources event, 5 text pieces and 1 done event. A local server replaying that answer gives the full text.
+
+**`CodeJourney/Core/Network/ChatService.swift`** - sends the request and streams events. A non-200 reply reads the server's readable message (such as the guest limit) and shows it.
+
+**`CodeJourney/Features/Ask/AskModel.swift`** - the conversation: it sends each question with the recent history, applies each event to the answer, and shows a message if an answer comes back empty.
+
+**`CodeJourney/Features/Ask/AskScreen.swift`** - the chat screen: suggestions, bubbles, a spinner while the answer starts, source links under each answer, and a "New" button.
+
+### Limits
+- Guests get **3 free questions a day**, counted by the server per internet address. Testing uses them up.
+- Signed-in people get 40 a day. Sign-in comes in step 14, and the token is already sent when there is one.
+
+### Test (you)
+1. Open Tools, then Ask CJ.
+2. Tap a suggested question. A spinner shows, then the answer appears in words.
+3. Tap a source under the answer. It should open the page on the website in Safari.
+4. Tap **New**. The conversation should clear.
+5. Ask a fourth question on the same day. You should see the limit message, which says to sign in for more.
+
+### Commit (iOS repo)
+```bash
+git add -A && git commit -m "feat: Ask CJ with streaming answers and sources"
+```
+
+### Commit (web repo)
+No web changes. The chat route already accepts the app's requests.
+
+## Step 14a - Sign in with Apple (first slice)
+
+Signing in is optional. The app works without it, and sign-in only adds sync later.
+
+| File | What it does |
+|---|---|
+| `Core/Auth/Config.swift` | The Supabase address and public anon key. Generated from the web repo's `.env`. The anon key is public by design; row-level security on Supabase protects each person's rows. |
+| `Core/Auth/SupabaseService.swift` | One shared Supabase client, so every network call uses the same session. |
+| `Core/Auth/AppleNonce.swift` | A random one-time code. Apple receives its SHA-256 hash, Supabase receives the original. This stops a stolen Apple token from being replayed. |
+| `Core/Auth/AuthStore.swift` | `@Observable` store for who is signed in. It listens to Supabase's auth-change stream, so the screens update when the session starts, changes or ends. |
+| `Features/Account/SignInScreen.swift` | The sheet with Apple's sign-in button. It creates a fresh nonce per attempt and passes the token to `AuthStore`. |
+| `Features/Settings/SettingsScreen.swift` | The You tab. Shows "Sign in" or the signed-in email with "Sign out". |
+| `App/MyApp.swift` | Creates one `AuthStore` and puts it in the environment next to the content. |
+
+Needed outside Xcode before Apple sign-in works:
+- In Supabase, Authentication > Sign In / Providers > Apple: turn it on and add `space.codejourney.app` as an authorised client ID.
+- In Xcode, Signing & Capabilities: add **Sign in with Apple**.
+
+Commit message: `feat(auth): Sign in with Apple through Supabase, with sign out`
+
+## Step 14b - Sync path and skill progress
+
+When someone is signed in, their path and done skills match the website. Signed out, nothing changes.
+
+| File | What it does |
+|---|---|
+| `Core/Sync/SyncService.swift` | `pushPath` and `pushSkill` send one change to Supabase. `reconcile` runs at sign-in and merges. |
+| `Core/Auth/AuthStore.swift` | Adds `userID`, so a view can re-run the merge when someone signs in or out. |
+| `App/MainTabView.swift` | `.task(id: auth.userID)` runs `reconcile` at launch and on each sign-in change. |
+| `Core/Data/PathChooser.swift` | After choosing a path on the phone, it also sends it up. |
+| `Features/Skill/SkillScreen.swift` | After "Mark skill done", it sends the change up. |
+
+Merge rules:
+- **Path**: the server's path wins if it has one. If the server has none, the phone's path is sent up.
+- **Done skills**: done on either side means done. A skill done on the phone but missing on the server is sent up.
+- **Undone**: removing "done" on the phone deletes the server row.
+
+Not synced yet:
+- **Ticked checklist topics** stay on the phone. The website doesn't store them.
+- **"Learning" status** from the website is not shown on the phone, and the phone doesn't send it. The phone only sends "done".
+
+Commit message: `feat(sync): keep path and done skills in step with the website`
